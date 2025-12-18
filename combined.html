@@ -1,0 +1,62 @@
+<html lang="en">
+<head>
+  <title>Paper Comparison</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Combined heading at the top */
+    .heading {
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      padding: 20px;
+      background-color: #f0f0f0;
+      border-bottom: 2px solid #ccc;
+    }
+
+    /* Container for the two papers */
+    .papers-container {
+      display: flex;
+      justify-content: space-between;
+      padding: 20px;
+      gap: 20px;
+    }
+
+    /* Individual paper columns */
+    .paper {
+      flex: 1;
+      border: 1px solid #ccc;
+      padding: 15px;
+      height: 80vh; /* Make papers scrollable if content is long */
+      overflow-y: auto;
+      background-color: #fafafa;
+    }
+
+    .paper h2 {
+      margin-top: 0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="heading">Paper Comparison -- Submitted vs Camera ready version -- For flaw detection and resolution</div>
+
+  <div class="papers-container">
+    <div class="paper" id="paperA">
+      <h2>Submitted Paper</h2>
+      <iframe src="submitted_paper.html" width="100%" height="100%" style="border:none;"></iframe>
+    </div>
+
+    <div class="paper" id="paperB">
+      <h2>Camera Ready Paper</h2>
+      <iframe src="camera-ready_paper.html" width="100%" height="100%" style="border:none;"></iframe>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,192 @@
+<html>
+  <head>
+    <style>
+  body { font-family: Arial, sans-serif; }
+  .flaw-span {
+    background-color: #fff3b0;
+    padding: 2px 4px;
+    cursor: pointer;
+    line-height: normal;
+  }
+
+  .flaw-span:hover {
+    background-color: #ffe066;
+  }
+
+  #flawModal {
+    display: none;
+    position: absolute;
+    z-index: 2000;
+  }
+
+  .modal-content {
+    background-color: #fff3b0;
+    padding: 20px;
+    border: 1px solid #f5d76e;
+    width: 400px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  }
+</style>
+  </head>
+  <body>
+  <!-- Modal -->
+  <div id="flawModal">
+    <div class="modal-content" id="modalContent">
+      <h3 id="flawCategory">Flaw Category: 4b (Missing Implementation or Methodological Details)</h3>
+      <p id="flawDescription">
+        <h4>Flaw Description</h4>
+        The paper does not provide enough detail to reproduce key components of the method, such as the exact prompting strategy for candidate tool generation, hyperparameters for the filtering threshold, or specifics of tool-call insertion into the dataset. Without these details, reproducing the system would be difficult.
+      </p>
+      <p><strong>Severity:</strong> High</p>
+      <!-- <p><strong>Confidence:</strong> 5/5</p> -->
+    </div>
+  </div>
+
+  <h1>Toolformer: Language Models Can Teach Themselves to Use Tools</h1>
+
+  <h2>Abstract</h2>
+  <p>
+    Language models (LMs) exhibit remarkable abilities to solve new tasks from just a few examples or textual instructions, especially at scale. They also, paradoxically, struggle with basic functionality, such as arithmetic or factual lookup, where much simpler and smaller models excel. In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds. We introduce Toolformer, a model trained to decide which APIs to call, when to call them, what arguments to pass, and how to best incorporate the results into future token prediction. This is done in a self-supervised way, requiring nothing more than a handful of demonstrations for each API. We incorporate a range of tools, including a calculator, a Q&A system, a search engine, a translation system, and a calendar. Toolformer achieves substantially improved zero-shot performance across a variety of downstream tasks, often competitive with much larger models, without sacrificing its core language modeling abilities.
+  </p>
+
+  <h2>1. Introduction</h2>
+  <p>
+  Large language models (LLMs) trained on large text corpora demonstrate impressive abilities in natural language understanding and generation. However, even the most capable models struggle with tasks that require precise or verifiable results, such as arithmetic reasoning, factual retrieval, up-to-date knowledge access, or operations that require interaction with external systems. Traditional prompting approaches attempt to guide the model to produce step-by-step reasoning, but they do not solve the core limitation that the model itself cannot perform calculations or retrieve external information reliably. 
+  </p>
+  <p>
+  Toolformer proposes a method that enables language models to learn how to call external tools on their own. Unlike prior work where humans manually demonstrate how to use tools, Toolformer relies on a self-supervised approach: the model generates candidate tool calls inside ordinary text, evaluates whether the tool output is helpful, and builds a curated dataset of effective tool-usage examples. The goal is to create a system where an LLM autonomously decides when a tool is useful and incorporates the tool's output into the generation process. 
+  </p>
+  <p>
+  This approach allows the model to extend its capabilities beyond the training corpus while maintaining its language modeling abilities. The key contribution is that the entire pipeline requires no manual annotation, making it scalable and adaptable to many tools.
+  </p>
+
+  <h2>2. Background and Motivation</h2>
+  <p>
+  LLMs are known to produce fluent text but can be unreliable when accuracy is required. For example, models often hallucinate factual statements or produce incorrect numerical results. External tools such as calculators, search engines, or translation APIs can solve these issues, but manually teaching a model how to use these tools is labor-intensive and does not scale to hundreds of possible tools. Previous attempts relied on tool-specific datasets or reinforcement learning setups that required significant human involvement.
+  </p>
+  <p>
+  Toolformer is motivated by the idea that LLMs already possess enough latent knowledge to propose potential tool interactions. If a model can be guided to generate structured API calls and then determine whether the API’s response improves prediction quality, it can effectively train itself to use tools in a highly efficient, data-driven way.
+  </p>
+
+  <h2>3. Method</h2>
+
+  <h3>3.1 Overview of the Approach</h3>
+  <p>
+    <span class="flaw-span" id="flawSpan">
+    The authors start with a pretrained 6.7B parameter GPT-J model. They augment a subset of the CCNet dataset by inserting tool calls proposed by the model itself. These calls are created by prompting the model to consider whether using a tool could help continue a text sequence. For each generated call, the tool is executed and the results are inserted into the sequence as if they were part of the original data. A filtering mechanism then evaluates whether the tool usage improves next-token prediction. Only beneficial examples are kept.
+    </span>
+  </p>
+
+  <h3>3.2 Tool Call Syntax</h3>
+  <p>
+  Each tool is accessed through a simple structured text wrapper. The syntax generally includes a function-like call containing arguments extracted from the surrounding text. The tool output is wrapped in a returned format so that the model can integrate the result naturally. Because everything is text-based, the model can treat the tool call and response as part of its sequence during training.
+  </p>
+
+  <h3>3.3 Candidate Generation</h3>
+  <p>
+  To propose tool calls, the model is given a prompt encouraging it to imagine where a tool might be helpful. For example, when encountering numerical expressions, it may generate a calculator call. When presented with an ambiguous fact, it may generate a search query. The model produces several alternative tool call candidates for each potential context. This step relies entirely on the pretrained model’s internal reasoning abilities.
+  </p>
+
+  <h3>3.4 Filtering Mechanism</h3>
+  <p>
+  After generating tool calls, each call is executed. The augmented text containing the tool call and its response is fed back into the model to compute the loss. If including the tool result reduces the language modeling loss (i.e., improves next-token prediction), the example is retained. This filtering step is crucial: it ensures that the model learns only useful tool interactions and avoids situations where it overuses tools or incorporates irrelevant tool calls.
+  </p>
+
+  <h3>3.5 Training</h3>
+  <p>
+  The final filtered dataset, which consists of natural text examples augmented with tool calls and their outputs, is used to fine-tune the model. The fine-tuning process allows the model to learn how to embed tool calls in context and how to produce completions that include tool results when necessary. Importantly, the model does not lose its ability to perform general language modeling; perplexity remains stable, indicating that tool usage supplements rather than replaces existing capabilities.
+  </p>
+
+  <h2>4. Tools Used</h2>
+  <p>
+  The paper evaluates five tools: a calculator for arithmetic operations, a question answering system for retrieving facts, a search engine for retrieving relevant passages, a translation system for language conversion, and a calendar tool for date reasoning. These tools are chosen because they cover a wide spectrum of capabilities commonly missing from language models. Each tool accepts simple text inputs, making them easy to integrate into the training pipeline.
+  </p>
+
+  <h2>5. Experiments</h2>
+
+  <h3>5.1 Experimental Setup</h3>
+  <p>
+    The experiments use a version of GPT-J fine-tuned on the tool-augmented dataset. The evaluation is zero-shot: the model is not given task-specific finetuning for downstream tasks. The authors evaluate the system on benchmarks involving arithmetic reasoning, factual QA, long-range factual retrieval, and multilingual understanding. These benchmarks capture situations where tool usage is particularly beneficial.
+  </p>
+
+  <h3>5.2 Comparison Models</h3>
+  <p>
+  The paper compares Toolformer to several baselines, including the original GPT-J model, a supervised version trained with manually added tools, and much larger models such as GPT-3. This comparison highlights whether tool usage can compensate for model size or improve performance beyond scaling effects.
+  </p>
+
+  <h3>5.3 Results</h3>
+  <p>
+  Toolformer consistently outperforms the base GPT-J model on tasks involving arithmetic, factual queries, and translation. For certain tasks, Toolformer approaches or surpasses the performance of significantly larger models. For example, the calculator tool dramatically improves performance on arithmetic tasks where GPT-J alone frequently fails. The search tool and QA tool allow the model to retrieve factual data that it may not fully memorize. Multilingual queries benefit from the translation API, enabling the model to correctly interpret foreign-language prompts.
+  </p>
+
+  <h3>5.4 Tool Usage Behavior</h3>
+  <p>
+  An analysis of the model's behavior reveals that Toolformer uses tools selectively. It does not blindly call tools; instead, it identifies appropriate contexts. For example, the calculator tool is used when expressions contain numerical operations beyond the model’s memorized ability. The translation tool is used when input includes non-English segments. This suggests that the self-supervised filtering process effectively teaches the model both when and how to use tools.
+  </p>
+
+  <h2>6. Discussion</h2>
+  <p>
+  The results demonstrate that equipping LLMs with the ability to autonomously learn tool usage can significantly improve their accuracy and versatility. Furthermore, the approach relies on minimal human supervision, which means it can scale to a large number of tools without expensive human annotation efforts. This opens the door to systems where LLMs can learn to interact with databases, APIs, code execution engines, and other real-world systems.
+  </p>
+
+  <h2>7. Limitations</h2>
+  <p>
+  Despite promising results, the method has several limitations. The set of tools tested in the paper is small and largely text-based. More complex tools, such as structured database queries or multi-step operations, may require new techniques. The filtering mechanism also depends heavily on the model’s ability to evaluate usefulness based on next-token prediction, which may not always correlate with task success. In addition, the reliance on a single pretrained model (GPT-J) limits conclusions about generality across different architectures. Finally, the evaluation focuses primarily on zero-shot tasks, leaving questions about how well the method integrates with more advanced instruction-tuned or conversation-optimized models.
+  </p>
+
+
+  <script>
+    const span = document.getElementById("flawSpan");
+    const modal = document.getElementById("flawModal");
+    const modalContent = document.getElementById("modalContent");
+
+    function hideFlawModal() {
+      modal.style.display = "none";
+    }
+
+    function positionModal() {
+      const rect = span.getBoundingClientRect();
+      
+      // Make modal temporarily visible to get its height
+      modal.style.visibility = "hidden";
+      modal.style.display = "block";
+      
+      const modalWidth = 400; 
+      const modalHeight = modalContent.offsetHeight;
+      
+      const spaceAbove = rect.top;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      
+      let top;
+      if (spaceAbove > modalHeight + 10) {
+          top = rect.top + window.scrollY - modalHeight - 10; // above span
+      } else {
+          top = rect.bottom + window.scrollY + 10; // below span
+      }
+
+      const left = rect.left + window.scrollX;
+
+      modal.style.top = top + "px";
+      modal.style.left = left + "px";
+      
+      // Make it visible properly
+      modal.style.visibility = "visible";
+    }
+
+
+    span.addEventListener("mouseenter", () => {
+      modal.style.display = "block";
+      positionModal();
+    });
+
+    span.addEventListener("mouseleave", (e) => {
+      setTimeout(() => {
+        if (!modal.matches(":hover")) hideFlawModal();
+      }, 150);
+    });
+
+    modal.addEventListener("mouseleave", hideFlawModal);
+  </script>
+  </body>
+</html>
